@@ -1,4 +1,4 @@
-from .opencc_jieba_pyo3 import OpenCC as _OpenCC
+from .opencc_jieba_pyo3 import OpenCC as _OpenCC, detect_cjk_encoding
 from typing import List, Tuple, Optional, TypedDict
 
 _CustomDictPair = Tuple[str, str]
@@ -477,7 +477,7 @@ class OpenCC(_OpenCC):
         super().add_word(word, freq, tag)
 
     def add_word_extended(
-        self, word: str, freq: Optional[int] = None, tag: Optional[str] = None
+            self, word: str, freq: Optional[int] = None, tag: Optional[str] = None
     ) -> None:
         """Register a Jieba word and its Simplified or Traditional counterpart.
 
@@ -1147,6 +1147,7 @@ class OpenCC(_OpenCC):
 
 __all__ = [
     "OpenCC",
+    "detect_cjk_encoding",
     "CustomDictSpec",
     "CustomDictFileSpec",
     "UserDictEntry",

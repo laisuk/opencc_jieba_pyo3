@@ -643,8 +643,11 @@ Available commands:
 
 Run `opencc-jieba-pyo3 <command> --help` for the complete option list.
 
-For `convert` and `segment`, omit `-i` to read stdin and omit `-o` to write stdout. Text encodings default to UTF-8;
-use `--in-enc` and `--out-enc` for files and redirected byte streams. Diagnostics go to stderr. The CLI rejects input
+For `convert` and `segment`, omit `-i` to read stdin and omit `-o` to write stdout. Output and segmentation input
+default to UTF-8.
+`convert` auto-detects file encodings and defaults to UTF-8 for stdin. Use
+`--in-enc` to specify the input encoding, `--out-enc` to set the output encoding,
+and `-q` to suppress conversion progress messages. Diagnostics go to stderr. The CLI rejects input
 and output paths referring to the same file, including existing symbolic-link and hard-link aliases.
 
 Unlike the Python constructor's fallback behavior, `convert` and `office` reject unsupported `--config` names.

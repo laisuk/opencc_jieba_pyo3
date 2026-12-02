@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 from typing import Callable, List, Optional, Tuple
 
-from opencc_jieba_pyo3 import CustomDictFileSpec, OpenCC
+from opencc_jieba_pyo3 import CustomDictFileSpec, OpenCC, detect_cjk_encoding
 
 SUPPORTED_CONFIGS = OpenCC.supported_configs()
 AVAILABLE_SLOTS = OpenCC.available_slots()
@@ -22,9 +22,10 @@ SLOT_HELP = "Available slots: " + "|".join(AVAILABLE_SLOTS)
 TextConverter = Callable[[str], str]
 
 
-def resolve_config(config: Optional[str]) -> Optional[str]:
+def resolve_config(config: Optional[str], *, quiet: bool = False) -> Optional[str]:
     if config is None:
-        print("ℹ️  Config not set. Use default: s2t", file=sys.stderr)
+        if not quiet:
+            print("ℹ️  Config not set. Use default: s2t", file=sys.stderr)
         return "s2t"
 
     try:
@@ -175,18 +176,57 @@ def validate_input_output_paths(
     return True
 
 
-def read_text_input(input_path: Optional[str], encoding: str) -> Optional[str]:
+def read_text_input(
+        input_path: Optional[str],
+        encoding: str,
+        *,
+        detect_encoding: bool = False,
+        quiet: bool = False,
+) -> Optional[str]:
     try:
-        if input_path:
-            with io.open(input_path, "r", encoding=encoding) as stream:
-                return stream.read()
+        codec = encoding
+        auto = False
+        if detect_encoding:
+            label = encoding.strip()
+            auto = label.lower() == "auto"
+            aliases = {
+                "utf16le": "utf-16le",
+                "utf16be": "utf-16be",
+                "utf32le": "utf-32le",
+                "utf32be": "utf-32be",
+            }
+            codec = "utf-8" if auto else aliases.get(label.lower(), label)
+        codecs.lookup(codec)
 
-        binary_stream = getattr(sys.stdin, "buffer", None)
-        if binary_stream is not None:
-            return binary_stream.read().decode(encoding)
-        # Embedded callers may supply an already-decoded text stream.
-        codecs.lookup(encoding)
-        return sys.stdin.read()
+        if input_path:
+            data = Path(input_path).read_bytes()
+        else:
+            binary_stream = getattr(sys.stdin, "buffer", None)
+            if binary_stream is None:
+                # Embedded callers may supply an already-decoded text stream.
+                return sys.stdin.read()
+            data = binary_stream.read()
+
+        bom_size = 0
+        detect_file = auto and bool(input_path) and bool(data)
+        if detect_encoding:
+            detected_codec, name, bom_size, _ = detect_cjk_encoding(
+                data if detect_file else data[:4]
+            )
+            if detect_file and detected_codec is None:
+                raise UnicodeError(
+                    "Could not determine the input encoding. Specify it with --in-enc <encoding>."
+                )
+            if detected_codec is not None and (detect_file or bom_size):
+                codec = detected_codec
+
+        text = data[bom_size:].decode(codec)
+        if detect_file and not quiet:
+            print(f"Detected input encoding: {name}.", file=sys.stderr)
+        if input_path:
+            # Preserve the universal newline handling of text-mode file input.
+            text = text.replace("\r\n", "\n").replace("\r", "\n")
+        return text
     except LookupError as ex:
         print(f"❌ Invalid input encoding '{encoding}': {ex}", file=sys.stderr)
     except (OSError, UnicodeError) as ex:
@@ -309,6 +349,8 @@ def finish_text_status(
         output_str: str,
         output_path: Optional[str],
         status: str,
+        *,
+        quiet: bool = False,
 ) -> None:
     if not sys.stderr.isatty():
         return
@@ -318,11 +360,12 @@ def finish_text_status(
         sys.stdout.write("\n")
         sys.stdout.flush()
 
-    print(status, file=sys.stderr)
+    if not quiet:
+        print(status, file=sys.stderr)
 
 
 def subcommand_convert(args: argparse.Namespace) -> int:
-    config = resolve_config(args.config)
+    config = resolve_config(args.config, quiet=args.quiet)
     if config is None:
         return 1
     args.config = config
@@ -346,7 +389,9 @@ def subcommand_convert(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
 
-    input_str = read_text_input(args.input, args.in_enc)
+    input_str = read_text_input(
+        args.input, args.in_enc, detect_encoding=True, quiet=args.quiet
+    )
     if input_str is None:
         return 1
 
@@ -368,7 +413,7 @@ def subcommand_convert(args: argparse.Namespace) -> int:
         f"{custom_dict_status(specs)}"
         f"): {in_from} -> {out_to}"
     )
-    finish_text_status(output_str, args.output, status)
+    finish_text_status(output_str, args.output, status, quiet=args.quiet)
     return 0
 
 
@@ -639,7 +684,9 @@ def add_detofu_options(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def add_text_io_options(parser: argparse.ArgumentParser) -> None:
+def add_text_io_options(
+        parser: argparse.ArgumentParser, *, detect_encoding: bool = False
+) -> None:
     parser.add_argument(
         "-i", "--input", metavar="<file>", help="Read input text from <file>."
     )
@@ -649,8 +696,8 @@ def add_text_io_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--in-enc",
         metavar="<encoding>",
-        default="UTF-8",
-        help="Encoding for input.",
+        default="auto" if detect_encoding else "UTF-8",
+        help="Input encoding (auto for files, UTF-8 for stdin)" if detect_encoding else "Encoding for input.",
     )
     parser.add_argument(
         "--out-enc",
@@ -673,7 +720,10 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
         help="Convert Chinese text using OpenCC + Jieba",
     )
-    add_text_io_options(parser_convert)
+    add_text_io_options(parser_convert, detect_encoding=True)
+    parser_convert.add_argument(
+        "-q", "--quiet", action="store_true", help="Suppress detection and completion messages."
+    )
     parser_convert.add_argument(
         "-c", "--config", metavar="<conversion>", help=CONFIG_HELP
     )

@@ -13,6 +13,9 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 - Added `OpenCC.add_word_extended(word, freq=None, tag=None)` to register a Jieba word and its
   Simplified or Traditional counterpart on the same instance.
+- CLI: added CJK text encoding auto-detect for subcommand convert input file.
+
+---
 
 ## \[0.9.0] - 2026-11-18
 

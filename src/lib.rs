@@ -11,6 +11,9 @@
 //! - Post-load custom OpenCC conversion dictionaries (pairs and files)
 //! - Utility functions for punctuation handling and language detection
 
+mod cjk_encoding_detector;
+
+use cjk_encoding_detector::{detect, EncodingKind};
 use opencc_jieba_rs::{
     CustomDictFileSpec, CustomDictMode, CustomDictSpec, DetofuLevel, DictSlot, OpenCC as _OpenCC,
     OpenccConfig, UserDictEntry,
@@ -812,10 +815,37 @@ fn parse_slot(slot: &str) -> PyResult<DictSlot> {
     })
 }
 
+/// Detect CJK or Unicode text encoding in bytes.
+///
+/// Return (Python codec name or None, display name, BOM size, confidence).
+#[pyfunction]
+fn detect_cjk_encoding(data: &[u8]) -> (Option<&'static str>, &'static str, usize, f32) {
+    let result = detect(data);
+    let codec = match result.encoding {
+        EncodingKind::Unknown => None,
+        EncodingKind::Ascii => Some("ascii"),
+        EncodingKind::Utf8 | EncodingKind::Utf8Bom => Some("utf-8"),
+        EncodingKind::Utf16Le | EncodingKind::Utf16LeBom => Some("utf-16le"),
+        EncodingKind::Utf16Be | EncodingKind::Utf16BeBom => Some("utf-16be"),
+        EncodingKind::Utf32LeBom => Some("utf-32le"),
+        EncodingKind::Utf32BeBom => Some("utf-32be"),
+        EncodingKind::Big5 => Some("cp950"),
+        EncodingKind::Gb18030 => Some("gb18030"),
+        EncodingKind::ShiftJis => Some("cp932"),
+    };
+    (
+        codec,
+        result.encoding.name(),
+        result.bom_size,
+        result.confidence,
+    )
+}
+
 /// Python module definition for opencc_jieba_pyo3.
 #[pymodule]
 fn opencc_jieba_pyo3(m: &Bound<PyModule>) -> PyResult<()> {
     m.add_class::<OpenCC>()?;
+    m.add_function(wrap_pyfunction!(detect_cjk_encoding, m)?)?;
     Ok(())
 }
 
