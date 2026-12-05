@@ -208,6 +208,7 @@ def read_text_input(
             data = binary_stream.read()
 
         bom_size = 0
+        name: Optional[str] = None
         detect_file = auto and bool(input_path) and bool(data)
         if detect_encoding:
             detected_codec, name, bom_size, _ = detect_cjk_encoding(
@@ -687,6 +688,11 @@ def add_detofu_options(parser: argparse.ArgumentParser) -> None:
 def add_text_io_options(
         parser: argparse.ArgumentParser, *, detect_encoding: bool = False
 ) -> None:
+    encoding_examples = "Examples: utf-8, utf-8-sig, utf-16, gb18030, gbk, big5."
+    input_help = (
+        "Input encoding (auto for files, UTF-8 for stdin)."
+        if detect_encoding else "Input encoding."
+    )
     parser.add_argument(
         "-i", "--input", metavar="<file>", help="Read input text from <file>."
     )
@@ -697,13 +703,13 @@ def add_text_io_options(
         "--in-enc",
         metavar="<encoding>",
         default="auto" if detect_encoding else "UTF-8",
-        help="Input encoding (auto for files, UTF-8 for stdin)" if detect_encoding else "Encoding for input.",
+        help=f"{input_help} {encoding_examples}",
     )
     parser.add_argument(
         "--out-enc",
         metavar="<encoding>",
         default="UTF-8",
-        help="Encoding for output.",
+        help=f"Output encoding. {encoding_examples}",
     )
 
 

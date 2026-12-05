@@ -129,7 +129,7 @@ dependencies = [
 [[package]]
 name = "opencc-jieba-rs"
 version = "0.9.1"
-source = "git+https://github.com/laisuk/opencc-jieba-rs.git?branch=master#2943cc6c53be0f9df4460ff68d9d0de5169909b5"
+source = "git+https://github.com/laisuk/opencc-jieba-rs.git?branch=master#b051e02f40ee2a7d434e8bf2c8f0975be6745be8"
 dependencies = [
  "bytecount",
  "rayon",
