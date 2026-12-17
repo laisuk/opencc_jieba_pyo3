@@ -7,7 +7,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[0.9.1 - Unreleased]
+## [0.9.1 - Unreleased]
 
 ### Added
 
@@ -15,9 +15,13 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
   Simplified or Traditional counterpart on the same instance.
 - CLI: added CJK text encoding auto-detect for subcommand convert input file.
 
+### Changed
+
+- Updated `opencc-jieba-rs` to v0.9.2.
+
 ---
 
-## \[0.9.0] - 2026-11-18
+## [0.9.0] - 2026-11-18
 
 ### Added
 
@@ -86,7 +90,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[0.8.0] - 2026-08-26
+## [0.8.0] - 2026-08-26
 
 ### Added
 
@@ -133,7 +137,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[0.7.5] - 2026-05-08
+## [0.7.5] - 2026-05-08
 
 ### Changed
 
@@ -154,7 +158,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[0.7.4] - 2026-04-10
+## [0.7.4] - 2026-04-10
 
 ### Added
 
@@ -172,7 +176,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[0.7.3] - 2026-03-17
+## [0.7.3] - 2026-03-17
 
 ### Changed
 
@@ -180,7 +184,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[0.7.2] - 2025-11.07
+## [0.7.2] - 2025-11.07
 
 ### Changed
 
@@ -188,7 +192,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[0.7.1] - 2025-10-08
+## [0.7.1] - 2025-10-08
 
 ### Changed
 
@@ -196,7 +200,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[0.7.0] - 2025-08-22
+## [0.7.0] - 2025-08-22
 
 ### Changed
 
@@ -204,7 +208,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[0.6.0] 2025-07-12
+## [0.6.0] 2025-07-12
 
 ### Added
 
@@ -216,7 +220,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[0.5.3] - 2025-06-27
+## [0.5.3] - 2025-06-27
 
 ### Changed
 
@@ -224,7 +228,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[0.5.2] – 2025-06-19
+## [0.5.2] – 2025-06-19
 
 ### Added
 
@@ -241,7 +245,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[0.5.1] – 2025-06-13
+## [0.5.1] – 2025-06-13
 
 ### Added
 
@@ -256,7 +260,7 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ---
 
-## \[0.5.0] – 2025-06-12
+## [0.5.0] – 2025-06-12
 
 ### Added
 
