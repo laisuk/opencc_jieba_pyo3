@@ -1,6 +1,7 @@
 """Regression checks for CLI I/O, formatting, and conversion options."""
 
 import io
+import json
 import os
 import subprocess
 import sys
@@ -42,6 +43,80 @@ class TestCLI(unittest.TestCase):
                         text, mode=mode, delim=delimiter, separator=separator, hmm=False
                     )
                     self.assertEqual((status, output, errors), (0, expected, ""))
+
+    def test_segment_offsets_native_parity(self):
+        text = "清华大学 南京市长江大桥𠀀 A+B C# foo_bar\r\n\t\0\\\r末尾\n"
+        cc = OpenCC()
+        for mode in ("cut", "search"):
+            for hmm in (True, False):
+                args = ["segment", "--show-offsets", "--mode", mode]
+                if not hmm:
+                    args.append("--no-hmm")
+                status, output, errors = self.run_cli(args, text)
+                self.assertEqual((status, errors), (0, ""))
+                lines = output.split("\n")
+                self.assertEqual(lines[0], "word\tstart\tend\tbyte_start\tbyte_end")
+                self.assertEqual(lines[-1], "")
+                rows = []
+                for line in lines[1:-1]:
+                    word, *offsets = line.split("\t")
+                    rows.append((json.loads('"' + word + '"'), tuple(map(int, offsets))))
+                expected = [
+                    (text[token.start:token.end], tuple(token))
+                    for token in cc.tokenize(
+                        text, mode="default" if mode == "cut" else "search", hmm=hmm,
+                    )
+                ]
+                self.assertEqual(rows, expected)
+        self.assertEqual(
+            self.run_cli(["segment", "--show-offsets"]),
+            (0, "word\tstart\tend\tbyte_start\tbyte_end\n", ""),
+        )
+
+    def test_segment_offsets_invalid_combinations(self):
+        for options in (
+                ["--mode", "full"], ["--mode", "tag"],
+                ["--delim", " "], ["-d", ""], ["--separator", "/"], ["-s", "/"],
+        ):
+            with patch.object(cli, "build_jieba") as build, \
+                    patch.object(cli, "read_text_input") as read:
+                status, output, errors = self.run_cli(["segment", "--show-offsets", *options])
+            self.assertEqual((status, output), (1, ""))
+            self.assertIn("--show-offsets", errors)
+            build.assert_not_called()
+            read.assert_not_called()
+
+    def test_segment_offsets_file_normalization_and_dictionary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source, target = root / "input.txt", root / "output.tsv"
+            dictionary = root / "words.txt"
+            text = "神㍿南京市长江大桥𠀀\r\n"
+            source.write_bytes(text.encode("utf-8-sig"))
+            dictionary.write_text("南京市长江大桥 100000000 n\n", encoding="utf-8")
+            cc = OpenCC()
+            cc.load_user_dict_files([str(dictionary)])
+            decoded = text.replace("\r\n", "\n")
+            for flag, normalized in (
+                    ("--norm-compat", cc.normalize_compat(decoded)),
+                    ("--norm-compat-extended", cc.normalize_compat_extended(decoded)),
+            ):
+                status, output, errors = self.run_cli([
+                    "segment", "--show-offsets", "--mode", "search", "--no-hmm",
+                    "-i", str(source), "-o", str(target), "-U", str(dictionary),
+                    "--in-enc", "utf-8-sig", "--out-enc", "utf-16", flag,
+                ])
+                self.assertEqual((status, output, errors), (0, "", ""))
+                lines = target.read_text(encoding="utf-16").split("\n")
+                self.assertEqual(lines[0], "word\tstart\tend\tbyte_start\tbyte_end")
+                expected = [
+                    "\t".join([
+                        json.dumps(normalized[token.start:token.end], ensure_ascii=False)[1:-1],
+                        *map(str, token),
+                    ])
+                    for token in cc.tokenize(normalized, mode="search", hmm=False)
+                ]
+                self.assertEqual(lines[1:], expected + [""])
 
     def test_invalid_config_does_not_read_stdin(self):
         with patch.object(cli, "read_text_input") as read:

@@ -748,6 +748,21 @@ opencc-jieba-pyo3 segment -i input.txt --mode tag --delim " | " --separator ":"
 opencc-jieba-pyo3 segment -i input.txt --mode cut --delim ""
 ```
 
+Use `opencc-jieba-pyo3 segment --show-offsets --mode search` (or `--mode cut`)
+to emit TSV with columns `word`, `start`, `end`, `byte_start`, and `byte_end`.
+Offsets are zero-based and end-exclusive Unicode scalar and UTF-8 byte indices.
+Search preserves native emission order and overlapping tokens, and empty input
+emits only the header. Token text uses JSON string escaping without surrounding
+quotes; recover it with `json.loads('"' + field + '"')`. The flag rejects
+`full` and `tag` modes and explicitly supplied `--delim` or `--separator`.
+
+Offsets index the decoded and optionally normalized segmentation input. File
+input normalizes CRLF and standalone CR to LF. Piped stdin preserves line
+endings, and trailing newlines are retained for both input sources. BOM
+handling follows the selected segmentation input codec (e.g. `utf-8-sig`
+strips a UTF-8 BOM). Compatibility normalization via `-n` or `-E` runs
+before tokenization, with `-E` taking precedence.
+
 Jieba user dictionaries are supported with `-U`:
 
 ```sh

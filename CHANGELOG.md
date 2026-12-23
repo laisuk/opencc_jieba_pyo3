@@ -11,6 +11,10 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ### Added
 
+- CLI: added `segment --show-offsets` for cut and search modes, emitting
+  JSON-escaped token text and zero-based, end-exclusive Unicode scalar and
+  UTF-8 byte offsets as TSV in native order after input preprocessing.
+
 - Added `OpenCC.tokenize(text, mode="default", hmm=True)` returning immutable `Token` offsets
   in Unicode scalars and UTF-8 bytes, with Default and Search modes.
 
