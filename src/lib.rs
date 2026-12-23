@@ -16,7 +16,7 @@ mod cjk_encoding_detector;
 use cjk_encoding_detector::{detect, EncodingKind};
 use opencc_jieba_rs::{
     CustomDictFileSpec, CustomDictMode, CustomDictSpec, DetofuLevel, DictSlot, OpenCC as _OpenCC,
-    OpenccConfig, UserDictEntry,
+    OpenccConfig, TokenizeMode, UserDictEntry,
 };
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -644,6 +644,32 @@ impl OpenCC {
             .map_err(to_py_value_error)
     }
 
+    /// Return zero-based, end-exclusive Unicode scalar and UTF-8 byte offsets.
+    /// Search mode preserves Jieba emission order, including overlapping tokens.
+    #[pyo3(signature = (text, mode="default", hmm=true))]
+    fn tokenize(
+        &self,
+        text: &str,
+        mode: &str,
+        hmm: bool,
+    ) -> PyResult<Vec<(usize, usize, usize, usize)>> {
+        let mode = if mode.eq_ignore_ascii_case("default") {
+            TokenizeMode::Default
+        } else if mode.eq_ignore_ascii_case("search") {
+            TokenizeMode::Search
+        } else {
+            return Err(PyValueError::new_err(format!(
+                "Unsupported tokenize mode: {mode}"
+            )));
+        };
+        Ok(self
+            .opencc
+            .tokenize(text, mode, hmm)
+            .into_iter()
+            .map(|token| (token.start, token.end, token.byte_start, token.byte_end))
+            .collect())
+    }
+
     /// Segment Chinese text using Jieba.
     fn jieba_cut(&self, input_text: &str, hmm: bool) -> Vec<String> {
         self.opencc.jieba_cut(input_text, hmm)
@@ -852,6 +878,31 @@ fn opencc_jieba_pyo3(m: &Bound<PyModule>) -> PyResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_tokenize_matches_core() {
+        let cc = OpenCC::new(None);
+        let sample = "南京市长江大桥 𠀀🙂\0\r\n";
+        for size in [sample.len(), 16383, 16384, 16385] {
+            let mut text = sample.repeat(size / sample.len());
+            text.push_str(&"x".repeat(size - text.len()));
+            for (mode, core_mode) in [
+                ("DEFAULT", TokenizeMode::Default),
+                ("Search", TokenizeMode::Search),
+            ] {
+                for hmm in [false, true] {
+                    let expected: Vec<_> = cc
+                        .opencc
+                        .jieba
+                        .tokenize(&text, core_mode, hmm)
+                        .into_iter()
+                        .map(|t| (t.start, t.end, t.byte_start, t.byte_end))
+                        .collect();
+                    assert_eq!(cc.tokenize(&text, mode, hmm).unwrap(), expected);
+                }
+            }
+        }
+    }
 
     #[test]
     fn test_zho_check() {

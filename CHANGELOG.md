@@ -11,6 +11,9 @@ the [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) format.
 
 ### Added
 
+- Added `OpenCC.tokenize(text, mode="default", hmm=True)` returning immutable `Token` offsets
+  in Unicode scalars and UTF-8 bytes, with Default and Search modes.
+
 - Added `OpenCC.add_word_extended(word, freq=None, tag=None)` to register a Jieba word and its
   Simplified or Traditional counterpart on the same instance.
 - CLI: added CJK text encoding auto-detect for subcommand convert input file.

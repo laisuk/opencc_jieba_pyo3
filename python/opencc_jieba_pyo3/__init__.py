@@ -1,5 +1,5 @@
 from .opencc_jieba_pyo3 import OpenCC as _OpenCC, detect_cjk_encoding
-from typing import List, Tuple, Optional, TypedDict
+from typing import List, Tuple, Optional, TypedDict, NamedTuple
 
 _CustomDictPair = Tuple[str, str]
 
@@ -52,6 +52,18 @@ class UserDictEntry(_UserDictEntryRequired, total=False):
     conversion mappings. Use ``add_word()`` to choose frequency automatically.
     """
     tag: str
+
+
+class Token(NamedTuple):
+    """Owned, zero-based, end-exclusive offsets into the original text.
+
+    ``start`` and ``end`` index Unicode scalar values (Python string indices).
+    ``byte_start`` and ``byte_end`` index its UTF-8 encoding.
+    """
+    start: int
+    end: int
+    byte_start: int
+    byte_end: int
 
 
 class OpenCC(_OpenCC):
@@ -875,6 +887,20 @@ class OpenCC(_OpenCC):
         """
         return super().normalize_unicode_compat(text)
 
+    # List is invariant; this override wraps a fresh native list in Token objects.
+    def tokenize(self, text: str, mode: str = "default", hmm: bool = True) -> List[Token]:  # type: ignore[override]  # pyrefly: ignore[bad-override]
+        """Return token offsets into the original text using this Jieba dictionary.
+
+        Mode is case-insensitive: ``"default"`` partitions the input exactly;
+        ``"search"`` preserves Jieba emission order and may overlap. HMM is
+        enabled by default. Unsupported modes raise ValueError.
+
+        Each immutable Token contains Unicode scalar and UTF-8 byte offsets,
+        both zero-based and end-exclusive. Slice ``text[t.start:t.end]`` to
+        recover its word. Whitespace and embedded NULs are preserved.
+        """
+        return [Token(*offsets) for offsets in super().tokenize(text, mode, hmm)]
+
     def jieba_cut(self, input_text: str, hmm: bool = True) -> List[str]:
         """Segment the supplied text into words using Jieba's accurate mode.
 
@@ -1147,6 +1173,7 @@ class OpenCC(_OpenCC):
 
 __all__ = [
     "OpenCC",
+    "Token",
     "detect_cjk_encoding",
     "CustomDictSpec",
     "CustomDictFileSpec",

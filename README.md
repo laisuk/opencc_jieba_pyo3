@@ -356,6 +356,26 @@ The `jieba_*` methods analyze the supplied text without first applying the selec
 `delim` defaults to a space in every mode, while `separator` defaults to `/` and applies only in tag mode.
 Empty strings are accepted for either separator. Joining search/full tokens may repeat text because tokens overlap.
 
+### Token offsets
+
+```python
+from opencc_jieba_pyo3 import OpenCC, Token
+
+cc = OpenCC()
+text = "𠀀清华大学"
+tokens = cc.tokenize(text, mode="search", hmm=True)
+for token in tokens:
+    print(text[token.start:token.end], token.byte_start, token.byte_end)
+```
+
+`OpenCC.tokenize()` returns a list of immutable `Token(start, end, byte_start, byte_end)` named tuples.
+All offsets are zero-based and end-exclusive. `start` and `end` are Python string indices (Unicode scalar offsets);
+`byte_start` and `byte_end` index the UTF-8 encoding.
+Default mode partitions the exact input, including whitespace and NUL characters.
+Search mode preserves Jieba emission order, including overlapping tokens.
+Mode names are case-insensitive; other modes raise `ValueError`.
+Tokenization uses the active Jieba user dictionary with HMM enabled by default.
+
 ### Keyword extraction
 
 ```python
@@ -834,6 +854,7 @@ Normalize -> Convert -> DeTofu
 
 ### Jieba segmentation and tagging
 
+- `tokenize(text: str, mode: str = "default", hmm: bool = True) -> List[Token]`
 - `jieba_cut(input: str, hmm: bool = True) -> list[str]`
 - `jieba_cut_for_search(input: str, hmm: bool = True) -> list[str]`
 - `jieba_cut_all(input: str) -> list[str]`

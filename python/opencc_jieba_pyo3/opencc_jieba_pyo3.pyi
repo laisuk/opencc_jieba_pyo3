@@ -570,6 +570,15 @@ class OpenCC:
         """
         ...
 
+    def tokenize(self, text: str, mode: str = "default", hmm: bool = True) -> List[Tuple[int, int, int, int]]:
+        """Return raw (start, end, byte_start, byte_end) offset tuples.
+
+        Offsets are zero-based and end-exclusive. Default mode partitions the
+        input; search mode may overlap and preserves Jieba emission order.
+        Mode is case-insensitive; invalid modes raise ValueError.
+        """
+        ...
+
     def jieba_cut(self, input_text: str, hmm: bool = True) -> List[str]:
         """Segment the supplied text into words using Jieba's accurate mode.
 
