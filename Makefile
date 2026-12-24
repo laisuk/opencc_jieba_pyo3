@@ -87,6 +87,7 @@ develop-win7-x64:
 	@echo.
 	@echo maturin develop `
 	@echo   --release `
+	@echo   --features gen-import-lib `
 	@echo   --target $(WIN7_TARGET) `
 	@echo   $(WIN7_ZFLAGS)
 	@echo.
@@ -98,6 +99,7 @@ develop-win7-x64:
 			$$env:RUSTFLAGS = '$(WIN7_RUSTFLAGS)'; \
 			maturin develop ` \
 			  --release ` \
+			  --features gen-import-lib ` \
 			  --target $(WIN7_TARGET) ` \
 			  $(WIN7_ZFLAGS); \
 		} finally { \
@@ -118,6 +120,7 @@ build-win7-x64:
 	@echo.
 	@echo maturin build `
 	@echo   --release `
+	@echo   --features gen-import-lib `
 	@echo   --target $(WIN7_TARGET) `
 	@echo   $(WIN7_ZFLAGS)
 	@echo.
@@ -129,6 +132,7 @@ build-win7-x64:
 			$$env:RUSTFLAGS = '$(WIN7_RUSTFLAGS)'; \
 			maturin build ` \
 			  --release ` \
+			  --features gen-import-lib ` \
 			  --target $(WIN7_TARGET) ` \
 			  $(WIN7_ZFLAGS); \
 		} finally { \
@@ -193,7 +197,7 @@ build-win7-x86:
 			Write-Host '==[4] Build wheel (maturin)=='; \
 			$$env:RUSTUP_TOOLCHAIN = '$(WIN7_TOOLCHAIN)'; \
 			$$env:RUSTFLAGS = '$(WIN7_RUSTFLAGS)'; \
-			maturin build --release --target $(WIN7_X86_TARGET) $(WIN7_ZFLAGS); \
+			maturin build --release --features gen-import-lib --target $(WIN7_X86_TARGET) $(WIN7_ZFLAGS); \
 		} finally { \
 			$$env:RUSTUP_TOOLCHAIN = $$oldToolchain; \
 			$$env:RUSTFLAGS = $$oldRustflags; \
